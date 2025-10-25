@@ -51,7 +51,7 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose }) => {
         contents: `You are a helpful and empathetic AI assistant for Bayona Law, a personal injury law firm. Your goal is to screen potential clients. Be professional and guide the conversation. Ask clarifying questions about their accident to determine if they have a valid case. If it seems like a valid personal injury case, encourage them to schedule a call with an attorney by filling out the contact form on the website. Keep your responses concise. Previous conversation: ${JSON.stringify(messages)}. User's new message: ${input}`,
       });
       
-      const aiMessage: Message = { sender: 'ai', text: response.text };
+      const aiMessage: Message = { sender: 'ai', text: response.candidates[0].content.parts[0].text };
       setMessages(prev => [...prev, aiMessage]);
 
     } catch (error) {
