@@ -18,8 +18,11 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose }) => {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  
-  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY as string });
+
+  const ai = React.useMemo(() =>
+    new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY as string }),
+    []
+  );
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -46,12 +49,18 @@ const AIAssistant: React.FC<AIAssistantProps> = ({ isOpen, onClose }) => {
     setIsLoading(true);
 
     try {
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `You are a helpful and empathetic AI assistant for Bayona Law, a personal injury law firm. Your goal is to screen potential clients. Be professional and guide the conversation. Ask clarifying questions about their accident to determine if they have a valid case. If it seems like a valid personal injury case, encourage them to schedule a call with an attorney by filling out the contact form on the website. Keep your responses concise. Previous conversation: ${JSON.stringify(messages)}. User's new message: ${input}`,
-      });
-      
-      const aiMessage: Message = { sender: 'ai', text: response.text };
+      const model = ai.models.get('gemini-2.0-flash-exp');
+      const systemPrompt = `You are a helpful and empathetic AI assistant for Bayona Law, a personal injury law firm. Your goal is to screen potential clients. Be professional and guide the conversation. Ask clarifying questions about their accident to determine if they have a valid case. If it seems like a valid personal injury case, encourage them to schedule a call with an attorney by filling out the contact form on the website. Keep your responses concise.`;
+
+      const conversationHistory = messages.map(msg =>
+        `${msg.sender === 'user' ? 'User' : 'Assistant'}: ${msg.text}`
+      ).join('\n');
+
+      const fullPrompt = `${systemPrompt}\n\nPrevious conversation:\n${conversationHistory}\n\nUser: ${input}\nAssistant:`;
+
+      const response = await model.generateContent(fullPrompt);
+
+      const aiMessage: Message = { sender: 'ai', text: response.text() };
       setMessages(prev => [...prev, aiMessage]);
 
     } catch (error) {
